@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Admin - Validation des Inscriptions</h2>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Candidat</th>
+                <th>Formation</th>
+                <th>État</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for i in inscriptions %}
+            <tr>
+                <td>{{ i.candidat.nom }} {{ i.candidat.prenom }}</td>
+                <td>{{ i.formation.titre }}</td>
+                <td>{{ i.etat.value }}</td>
+                <td>
+                    {% if i.etat.value == 'DOSSIER_SOUMIS' %}
+                    <form action="{{ url_for('inscriptions.decision', id=i.id) }}" method="POST" class="d-inline">
+                        <button type="submit" name="action" value="accepter"
+                            class="btn btn-success btn-sm">Accepter</button>
+                    </form>
+                    <form action="{{ url_for('inscriptions.decision', id=i.id) }}" method="POST" class="d-inline">
+                        <button type="submit" name="action" value="refuser"
+                            class="btn btn-danger btn-sm">Refuser</button>
+                    </form>
+                    {% else %}
+                    <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
