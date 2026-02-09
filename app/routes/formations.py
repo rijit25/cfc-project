@@ -1,7 +1,8 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
-from app.models import Formation, EtatFormation, Etablissement, db, RoleUtilisateur, Inscription, EtatInscription
+from app.models import Formation, EtatFormation, Etablissement, db, RoleUtilisateur, Inscription, EtatInscription, ActionLog
 from datetime import datetime
+from app.utils.notifications import send_notification
 
 formations_bp = Blueprint('formations', __name__, url_prefix='/formations')
 
@@ -30,7 +31,7 @@ def check_permission(formation=None, etab_id=None):
         # Coordinateur ne peut agir que sur ses formations
         if formation and formation not in current_user.formations_coordonnees:
             abort(403)
-        # Coordinateur ne peut pas créer de formation (selon UML, c'est l'Admin Etab)
+        # Coordinateur ne peut JAMAIS créer de formation
         if not formation: 
             abort(403)
         return True
@@ -118,9 +119,13 @@ def publish(id):
     # Règle : Seul Admin Etab (ou Super) publie. Le coord peut juste ouvrir/fermer ?
     # UML: "Admin Etab gère les formations (création/modification/publication)"
     if current_user.role == RoleUtilisateur.COORDINATEUR:
-        flash("Seul l'administrateur peut publier la formation.", 'warning')
-        return redirect(url_for('formations.manage'))
+        abort(403) # Strict Access Control
     formation.etat = EtatFormation.PUBLIEE
+    
+    # Log
+    log = ActionLog(user_id=current_user.id, action="PUBLICATION_FORMATION", target_type="Formation", target_id=formation.id)
+    db.session.add(log)
+    
     db.session.commit()
     flash(f'Formation "{formation.titre}" publiée.', 'success')
     return redirect(url_for('formations.manage'))
@@ -144,6 +149,11 @@ def open_inscriptions(id):
     try:
         formation.date_ouverture = datetime.strptime(date_deb_str, '%Y-%m-%d')
         formation.date_fermeture = datetime.strptime(date_fin_str, '%Y-%m-%d')
+        
+        # Log
+        log = ActionLog(user_id=current_user.id, action="OUVERTURE_INSCRIPTIONS", target_type="Formation", target_id=formation.id, details=f"{date_deb_str} > {date_fin_str}")
+        db.session.add(log)
+        
         db.session.commit()
         flash('Inscriptions ouvertes avec succès.', 'success')
         
@@ -163,8 +173,14 @@ def delete(id):
     check_permission(formation=formation)
     
     # Règle UML : Admin Etab peut supprimer (sur son etab), SuperAdmin aussi
+    # Règle UML : Admin Etab peut supprimer (sur son etab), SuperAdmin aussi.
+    # Coordinateur INTERDIT de supprimer.
     if current_user.role not in [RoleUtilisateur.ADMIN_ETABLISSEMENT, RoleUtilisateur.SUPER_ADMIN]:
         abort(403)
+        
+    # Log (Before Delete, preserving ID or just logging metadata)
+    log = ActionLog(user_id=current_user.id, action="SUPPRESSION_FORMATION", target_type="Formation", target_id=formation.id, details=formation.titre)
+    db.session.add(log)
         
     db.session.delete(formation)
     db.session.commit()
@@ -225,7 +241,10 @@ def close_inscriptions(id):
     # Coordinateur can close too
     
     formation.date_fermeture = datetime.now() # Immédiat
-    # Ou juste avant maintenant pour être sûr
+    
+    # Log
+    log = ActionLog(user_id=current_user.id, action="FERMETURE_INSCRIPTIONS_FORCEE", target_type="Formation", target_id=formation.id)
+    db.session.add(log)
     
     db.session.commit()
     flash('Inscriptions fermées immédiatement.', 'warning')

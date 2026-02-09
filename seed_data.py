@@ -17,19 +17,19 @@ def seed():
             nom="Faculté des Sciences et Techniques", 
             code="FST", 
             ville="Béni Mellal",
-            image="etab_tech.png"
+            image="gen_etab_fst_1769790986506.png"
         )
         encg = Etablissement(
             nom="École Nationale de Commerce et de Gestion", 
             code="ENCG", 
             ville="Béni Mellal",
-            image="etab_modern.png"
+            image="gen_etab_encg_1769791006560.png"
         )
         est = Etablissement(
             nom="École Supérieure de Technologie", 
             code="EST", 
             ville="Fkih Ben Salah",
-            image="etab_classic.png"
+            image="gen_etab_est_1769791027128.png"
         ) # Note: EST existe aussi à Beni Mellal, mais varié pour l'exemple
 
         db.session.add_all([fst, encg, est])
@@ -45,7 +45,7 @@ def seed():
             etablissement_id=fst.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Ingénierie",
-            image="formation_code.png",
+            image="gen_fmt_bigdata_1769791046515.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=30)
         )
@@ -55,7 +55,7 @@ def seed():
             etablissement_id=fst.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Ingénierie",
-            image="formation_code.png",
+            image="gen_fmt_security_1769791065998.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=20)
         )
@@ -65,7 +65,7 @@ def seed():
             etablissement_id=fst.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Santé",
-            image="formation_health.png",
+            image="gen_fmt_biotech_1769791140280.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=15)
         )
@@ -77,7 +77,7 @@ def seed():
             etablissement_id=encg.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Management",
-            image="formation_business.png",
+            image="gen_fmt_audit_1769791158863.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=45)
         )
@@ -87,7 +87,7 @@ def seed():
             etablissement_id=encg.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Management",
-            image="formation_business.png",
+            image="gen_fmt_marketing_1769791178293.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=25)
         )
@@ -99,7 +99,7 @@ def seed():
             etablissement_id=est.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Ingénierie",
-            image="formation_code.png",
+            image="gen_fmt_dev_1769791198309.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=10)
         )
@@ -109,7 +109,7 @@ def seed():
             etablissement_id=est.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Arts & Sport",
-            image="formation_arts.png", # Using arts image for sport as grouping
+            image="gen_fmt_sport_1769791218625.png", # Using arts image for sport as grouping
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=30)
         )
@@ -119,7 +119,7 @@ def seed():
             etablissement_id=est.id,
             etat=EtatFormation.PUBLIEE,
             categorie="Arts & Sport",
-            image="formation_arts.png",
+            image="gen_fmt_art_1769791395435.png",
             date_ouverture=datetime.utcnow(),
             date_fermeture=datetime.utcnow() + timedelta(days=40)
         )

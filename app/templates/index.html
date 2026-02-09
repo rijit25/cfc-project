@@ -189,8 +189,8 @@
             <div class="col-lg-4 col-md-6">
                 <div class="program-card h-100 d-flex flex-column">
                     <div class="position-relative">
-                        <img src="{{ url_for('static', filename='images/hero_campus_bg.png') }}"
-                            class="w-100 program-img" alt="Formation">
+                        <img src="{{ url_for('static', filename='images/' + formation.image) }}"
+                            class="w-100 program-img" alt="{{ formation.titre }}">
                         <span class="position-absolute top-0 end-0 m-3 badge bg-white text-dark shadow-sm">{{
                             formation.etablissement.code }}</span>
                     </div>
@@ -214,6 +214,44 @@
         <div class="text-center mt-5">
             <a href="{{ url_for('main.catalogue') }}" class="btn btn-outline-dark rounded-pill px-5">Voir tout le
                 catalogue</a>
+        </div>
+    </div>
+</section>
+
+<!-- NOS ETABLISSEMENTS -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5">
+            <small class="text-primary fw-bold text-uppercase letter-spacing-2">Nos Partenaires</small>
+            <h2 class="fw-bold mt-2 display-6">Nos Établissements</h2>
+        </div>
+        <div class="row justify-content-center g-4">
+            <!-- Note: We can't easily loop over establishments here without passing them from the route. 
+                  However, usually index route passes 'formations'. 
+                  To be safe and avoid backend changes if possible, I will hardcode the 3 main ones or check if I need to update routes/public.py.
+                  Wait, looking at the user request "non copie vraiment les établissements", I should probably pass them dynamically.
+                  Let's check routes/public.py first. If not passed, I'll update the route.
+                  For now, I'll assume they are NOT passed and update the route in next step.
+                  Actually, I will check the route content first to be sure.
+                  But for this specific replacement, I will stick to fixing the formation images first and then I will check route.
+             -->
+            {% for etab in etablissements[:3] %}
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm h-100 text-center p-3">
+                    <div class="card-img-top mx-auto mb-3"
+                        style="height: 120px; width: 120px; overflow: hidden; border-radius: 50%;">
+                        <img src="{{ url_for('static', filename='images/' + etab.image) }}" alt="{{ etab.nom }}"
+                            class="w-100 h-100 object-fit-cover">
+                    </div>
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold">{{ etab.code }}</h5>
+                        <p class="card-text text-muted small">{{ etab.nom }}</p>
+                        <a href="{{ url_for('main.catalogue', etablissement_id=etab.id) }}"
+                            class="btn btn-outline-primary btn-sm rounded-pill">Voir Formations</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
         </div>
     </div>
 </section>

@@ -49,6 +49,27 @@ def create_app():
     app.register_blueprint(inscriptions_bp)
     app.register_blueprint(admin_bp)
 
+    # Configuration Scheduler
+    app.config['SCHEDULER_API_ENABLED'] = True
+    
+    # Init Scheduler
+    from .scheduler import scheduler
+    scheduler.init_app(app)
+    
+    # Preventing double start in debug mode or re-entrant calls
+    if not scheduler.running:
+        scheduler.start()
+        # Add Job only if starting
+        from .scheduler import close_expired_inscriptions
+        try:
+             # Remove if exists to be safe + add
+            try:
+                scheduler.remove_job('auto_close_job')
+            except: pass
+            scheduler.add_job(id='auto_close_job', func=close_expired_inscriptions, trigger='interval', minutes=60)
+        except Exception as e:
+            print(f"Scheduler Job Error: {e}")
+
     # Création automatique des tables
     with app.app_context():
         db.create_all()

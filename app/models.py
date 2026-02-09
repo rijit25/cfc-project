@@ -20,8 +20,6 @@ class EtatInscription(enum.Enum):
     PREINSCRIT = "Pré-inscrit"  # Juste le compte créé ou intent
     DOSSIER_SOUMIS = "Dossier Soumis" # Dossier envoyé
     EN_VALIDATION = "En cours de validation" # Admin regarde
-    PRESELECTIONNE = "Présélectionné" # Pour test/entretien (NOUVEAU)
-    LISTE_ATTENTE = "Liste d'Attente" # (NOUVEAU)
     ACCEPTE = "Admis"
     REFUSE = "Refusé"
     INSCRIT = "INSCRIT"
@@ -130,3 +128,30 @@ class Dossier(db.Model):
     diplome_filename = db.Column(db.String(255))
     
     est_complet = db.Column(db.Boolean, default=False)
+
+class ActionLog(db.Model):
+    """
+    Journal d'audit pour la traçabilité des actions critiques (Sécurité & Conformité)
+    """
+    __tablename__ = 'action_logs'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True) # Null if system
+    action = db.Column(db.String(100), nullable=False) # ex: "VALIDATION_DOSSIER"
+    target_type = db.Column(db.String(50)) # ex: "Inscription"
+    target_id = db.Column(db.Integer)
+    details = db.Column(db.String(255))
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    user = db.relationship('Utilisateur', backref=db.backref('logs', lazy=True))
+
+class ParametreGlobal(db.Model):
+    """
+    Paramètres globaux du système (Année universitaire, etc.)
+    Géré uniquement par le Super Admin.
+    """
+    __tablename__ = 'parametres'
+    
+    key = db.Column(db.String(50), primary_key=True)
+    value = db.Column(db.String(255))
+    description = db.Column(db.String(255))

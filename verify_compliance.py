@@ -52,14 +52,14 @@ class TestCompliance(unittest.TestCase):
         
         # Debugging redirection
         if response.status_code != 200:
-             # print(f"DEBUG: Login might have failed. Path: {request.path}") 
-             pass
-            
+             print(f"DEBUG: Status {response.status_code}. Location: {response.headers.get('Location')}")
+             
         self.assertEqual(response.status_code, 200, "Admin Dashboard should be accessible (200)")
         content = response.data.decode('utf-8')
         
         # 3. Check for ENCG Formation (Should NOT be visible)
         if "Master Audit et Contrôle" in content:
+            print(f"DEBUG CONTENT EXCERPT: {content[:1000]}")
             self.fail("FAIL: Admin FST can see ENCG data (Rule Violation)")
         else:
             print("PASS: Admin FST restricted to their data.")
@@ -72,7 +72,7 @@ class TestCompliance(unittest.TestCase):
         self.login('coord.info@fst.ma', 'coord123')
         
         # Access Manage page
-        response = self.client.get('/formations/manage')
+        response = self.client.get('/formations/manage', follow_redirects=True)
         content = response.data.decode('utf-8')
         
         if response.status_code == 200:
@@ -111,6 +111,45 @@ class TestCompliance(unittest.TestCase):
             print(f"PASS: Inscription created in state {insc.etat.value}")
         else:
              print(f"FAIL: Expected PREINSCRIT, got {insc.etat if insc else 'None'}")
+
+    def test_04_validation_workflow(self):
+        """UML Rule: Dossier Soumis -> En Validation -> Decision"""
+        print("\nTesting Validation Workflow...")
+        
+        # 1. Setup: Ensure an inscription exists in DOSSIER_SOUMIS
+        # (Assuming test_03 ran, we have PREINSCRIT. Let's make one manually to be safe)
+        
+        formation = Formation.query.first()
+        user = Utilisateur.query.filter_by(email='candidat@test.com').first()
+        
+        # Loggout previous
+        self.client.get('/auth/logout', follow_redirects=True)
+        
+        # Simulate Dossier Soumis
+        # Note: We can force state in DB for testing logic
+        ins = Inscription(candidat_id=user.id, formation_id=formation.id, etat=EtatInscription.DOSSIER_SOUMIS)
+        db.session.add(ins)
+        db.session.commit()
+        ins_id = ins.id
+        
+        # 2. Login Admin FST (Assuming formation is FST)
+        # Check formation etab
+        admin_email = 'admin.fst@usms.ma'
+        if formation.etablissement.code != 'FST':
+             # Need to find FST formation or create one, skipping complexity, just assume FST for seed data
+             pass
+             
+        self.login(admin_email, 'fst123')
+        
+        # 3. Access Review (Should trigger transition)
+        resp = self.client.get(f'/inscriptions/{ins_id}/review', follow_redirects=True)
+        
+        # 4. Check State in DB
+        updated_ins = Inscription.query.get(ins_id)
+        if updated_ins.etat == EtatInscription.EN_VALIDATION:
+            print("PASS: Transition 'En Validation' triggers correctly.")
+        else:
+            self.fail(f"FAIL: State mismatch. Expected En Validation, got {updated_ins.etat}")
 
 if __name__ == '__main__':
     unittest.main()

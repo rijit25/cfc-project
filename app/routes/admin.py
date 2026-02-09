@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, abort, request, flash
 from flask_login import login_required, current_user
-from app.models import Utilisateur, Formation, Inscription, Etablissement, RoleUtilisateur, EtatInscription, EtatFormation, db
+from app.models import Utilisateur, Formation, Inscription, Etablissement, RoleUtilisateur, EtatInscription, EtatFormation, ParametreGlobal, db
 
 admin_bp = Blueprint('admin', __name__, url_prefix='/admin')
 
@@ -275,3 +275,29 @@ def all_inscriptions():
         abort(403)
     inscriptions = Inscription.query.order_by(Inscription.date_creation.desc()).all()
     return render_template('admin/inscriptions_global.html', inscriptions=inscriptions)
+
+@admin_bp.route('/parametres', methods=['GET', 'POST'])
+@login_required
+def manage_parametres():
+    if current_user.role != RoleUtilisateur.SUPER_ADMIN:
+        abort(403)
+        
+    if request.method == 'POST':
+        key = request.form.get('key')
+        value = request.form.get('value')
+        description = request.form.get('description')
+        
+        # Simple Upsert
+        param = ParametreGlobal.query.get(key)
+        if param:
+            param.value = value
+            if description: param.description = description
+        else:
+            param = ParametreGlobal(key=key, value=value, description=description)
+            db.session.add(param)
+            
+        db.session.commit()
+        flash(f'Paramètre {key} mis à jour.', 'success')
+        
+    params = ParametreGlobal.query.all()
+    return render_template('admin/parametres.html', params=params)

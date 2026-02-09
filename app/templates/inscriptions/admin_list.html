@@ -20,17 +20,12 @@
                 <td>{{ i.formation.titre }}</td>
                 <td>{{ i.etat.value }}</td>
                 <td>
-                    {% if i.etat.value == 'DOSSIER_SOUMIS' %}
-                    <form action="{{ url_for('inscriptions.decision', id=i.id) }}" method="POST" class="d-inline">
-                        <button type="submit" name="action" value="accepter"
-                            class="btn btn-success btn-sm">Accepter</button>
-                    </form>
-                    <form action="{{ url_for('inscriptions.decision', id=i.id) }}" method="POST" class="d-inline">
-                        <button type="submit" name="action" value="refuser"
-                            class="btn btn-danger btn-sm">Refuser</button>
-                    </form>
+                    {% if i.etat.value == 'DOSSIER_SOUMIS' or i.etat.value == 'En cours de validation' %}
+                    <a href="{{ url_for('inscriptions.review_dossier', id=i.id) }}" class="btn btn-primary btn-sm">
+                        Consulter / Valider
+                    </a>
                     {% else %}
-                    <span class="text-muted">-</span>
+                    <span class="text-muted text-success">Traité</span>
                     {% endif %}
                 </td>
             </tr>

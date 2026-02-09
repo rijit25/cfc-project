@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, abort
 from flask_login import login_required, current_user
-from app.models import Inscription, Formation, EtatInscription, Dossier, db, RoleUtilisateur
+from app.models import Inscription, Formation, EtatInscription, Dossier, db, RoleUtilisateur, ActionLog
 from datetime import datetime
 from app.utils.notifications import send_notification
 
@@ -106,7 +106,8 @@ def mon_dossier(id):
 @login_required
 def admin_dashboard():
     # Règle : Admin/Coord
-    if current_user.role not in [RoleUtilisateur.ADMIN_ETABLISSEMENT, RoleUtilisateur.SUPER_ADMIN]:
+    # Règle : Admin/Coord
+    if current_user.role not in [RoleUtilisateur.ADMIN_ETABLISSEMENT, RoleUtilisateur.SUPER_ADMIN, RoleUtilisateur.COORDINATEUR]:
         abort(403)
         
     query = Inscription.query
@@ -115,13 +116,44 @@ def admin_dashboard():
         # Join requis pour filtrer sur formation.etablissement_id
         query = query.join(Formation).filter(Formation.etablissement_id == current_user.etablissement_id)
         
+    elif current_user.role == RoleUtilisateur.COORDINATEUR:
+        # Filtrer uniquement sur les formations coordonnées
+        query = query.filter(Inscription.formation_id.in_([f.id for f in current_user.formations_coordonnees]))
+        
     inscriptions = query.order_by(Inscription.date_creation.desc()).all()
     return render_template('inscriptions/admin_list.html', inscriptions=inscriptions)
+
+@inscriptions_bp.route('/<int:id>/review', methods=['GET', 'POST'])
+@login_required
+def review_dossier(id):
+    """
+    Étape de validation : Admin/Coord consulte le dossier.
+    Transition : DOSSIER_SOUMIS -> EN_VALIDATION
+    """
+    inscription = Inscription.query.get_or_404(id)
+    
+    # 1. Permission Check
+    if current_user.role == RoleUtilisateur.ADMIN_ETABLISSEMENT:
+        if inscription.formation.etablissement_id != current_user.etablissement_id: abort(403)
+    elif current_user.role == RoleUtilisateur.COORDINATEUR:
+        if inscription.formation not in current_user.formations_coordonnees: abort(403)
+    elif current_user.role != RoleUtilisateur.SUPER_ADMIN:
+        abort(403)
+        
+    # 2. State Transition (Automatic on view)
+    if inscription.etat == EtatInscription.DOSSIER_SOUMIS:
+        inscription.etat = EtatInscription.EN_VALIDATION
+        log = ActionLog(user_id=current_user.id, action="DOSSIER_OUVERT", target_type="Inscription", target_id=inscription.id)
+        db.session.add(log)
+        db.session.commit()
+        flash('Dossier passé en statut "En cours de validation".', 'info')
+        
+    return render_template('inscriptions/admin_detail.html', inscription=inscription)
 
 @inscriptions_bp.route('/<int:id>/decision', methods=['POST'])
 @login_required
 def decision(id):
-    if current_user.role not in [RoleUtilisateur.ADMIN_ETABLISSEMENT, RoleUtilisateur.SUPER_ADMIN]:
+    if current_user.role not in [RoleUtilisateur.ADMIN_ETABLISSEMENT, RoleUtilisateur.SUPER_ADMIN, RoleUtilisateur.COORDINATEUR]:
         abort(403)
         
     inscription = Inscription.query.get_or_404(id)
@@ -129,29 +161,48 @@ def decision(id):
     if current_user.role == RoleUtilisateur.ADMIN_ETABLISSEMENT:
         if inscription.formation.etablissement_id != current_user.etablissement_id:
             abort(403)
+    elif current_user.role == RoleUtilisateur.COORDINATEUR:
+        if inscription.formation not in current_user.formations_coordonnees:
+            abort(403)
+
+    # STRICT WORKFLOW: Decision allowed only if EN_VALIDATION (meaning it has been reviewed)
+    if inscription.etat != EtatInscription.EN_VALIDATION:
+        # Tolerance: Allow if already ACCEPTE/REFUSE (updates), but normally strictly sequential.
+        # Strict "Cahier des charges": Dossier Soumis -> En Valid -> Decision.
+        # If DOSSIER_SOUMIS, they must 'review' first.
+        flash('Vous devez d\'abord consulter le dossier (En Validation) avant de décider.', 'warning')
+        return redirect(url_for('inscriptions.review_dossier', id=inscription.id))
 
     action = request.form.get('action') # 'accepter' ou 'refuser'
     decision = request.form.get('action') # 'accepter' ou 'refuser'
     
     if decision == 'accept':
+        # Enforce strict transition: Must be EN_VALIDATION to be Accepted (Theoretical, but admin can override)
         inscription.etat = EtatInscription.ACCEPTE
+        # Log Action
+        from app.models import ActionLog
+        log = ActionLog(user_id=current_user.id, action="DECISION_ADMIS", target_type="Inscription", target_id=inscription.id)
+        db.session.add(log)
+        
         send_notification(inscription.candidat.email, "Félicitations - Admis", f"Votre dossier pour {inscription.formation.titre} a été accepté.")
+        
     elif decision == 'refuse':
         inscription.etat = EtatInscription.REFUSE
+        
+        # Log Action
+        from app.models import ActionLog
+        log = ActionLog(user_id=current_user.id, action="DECISION_REFUS", target_type="Inscription", target_id=inscription.id)
+        db.session.add(log)
+        
         send_notification(inscription.candidat.email, "Réponse Candidature", f"Votre dossier pour {inscription.formation.titre} n'a pas été retenu.")
-    elif decision == 'preselect':
-        inscription.etat = EtatInscription.PRESELECTIONNE
-        send_notification(inscription.candidat.email, "Pré-sélection Candidature", f"Votre dossier pour {inscription.formation.titre} a été pré-sélectionné. Vous serez contacté pour la suite du processus.")
-    elif decision == 'waitlist':
-        inscription.etat = EtatInscription.LISTE_ATTENTE
-        send_notification(inscription.candidat.email, "Candidature en Liste d'Attente", f"Votre dossier pour {inscription.formation.titre} a été placé en liste d'attente.")
+        
     else:
-        flash('Décision invalide.', 'danger')
-        return redirect(url_for('inscriptions.admin_dashboard')) # Retour dashboard admin par défaut
+        flash('Décision invalide ou statut non autorisé.', 'danger')
+        return redirect(url_for('inscriptions.admin_dashboard'))
         
     db.session.commit()
     flash(f'Candidature mise à jour : {inscription.etat.value}', 'success')
-    return redirect(url_for('inscriptions.admin_dashboard')) # Retour dashboard admin par défaut
+    return redirect(url_for('inscriptions.admin_dashboard'))
 
 @inscriptions_bp.route('/export/<int:formation_id>')
 @login_required

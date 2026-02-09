@@ -7,7 +7,9 @@ main_bp = Blueprint('main', __name__)
 def index():
     # Afficher les 3 dernières formations publiées en vedette
     featured_formations = Formation.query.filter_by(etat=EtatFormation.PUBLIEE).order_by(Formation.id.desc()).limit(3).all()
-    return render_template('index.html', formations=featured_formations)
+    # Récupérer les établissements pour la section partenaires
+    etablissements = Etablissement.query.all()
+    return render_template('index.html', formations=featured_formations, etablissements=etablissements)
 
 from flask import request
 
