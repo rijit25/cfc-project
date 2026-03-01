@@ -35,6 +35,9 @@
 5.  [PRÉSENTATION DE L'APPLICATION (GUIDE VISUEL)](#5-présentation-de-lapplication-guide-visuel)
 6.  [SCÉNARIOS DE TEST ET VALIDATION](#6-scénarios-de-test-et-validation)
 7.  [CONCLUSION ET PERSPECTIVES](#7-conclusion-et-perspectives)
+8.  [ANNEXES](#8-annexes)
+    *   [Annexe A : Codes Sources PlantUML](#annexe-a--codes-sources-plantuml)
+    *   [Annexe B : Guide d'Installation](#annexe-b--guide-dinstallation)
 
 ---
 
@@ -215,3 +218,36 @@ Ce projet de module nous a permis de mettre en pratique la théorie UML sur un c
 L'application **"CFC System"** répond non seulement au cahier des charges (RBAC, Workflow), mais va plus loin avec une **interface soignée** et une **automatisation poussée**.
 
 Elle représente une base solide pour un déploiement réel au sein de l'USMS, capable de moderniser radicalement la gestion de la formation continue.
+
+---
+
+## 8. ANNEXES
+
+### Annexe A : Codes Sources PlantUML
+
+Les fichiers source complets ayant servi à la génération des diagrammes UML (Cas d'utilisation, Classes, Séquences, États, Activités) sont disponibles à la racine du projet avec l'extension `.puml`.
+
+**Liste des fichiers principaux :**
+- `01_use_case.puml` : Diagramme de Cas d'Utilisation.
+- `02_class_domain.puml` : Diagramme de Classes métier.
+- `05_seq_C_validation.puml` : Diagramme de Séquence de validation des dossiers.
+- `07_state_inscription.puml` : Diagramme d'États de la candidature.
+
+### Annexe B : Guide d'Installation (Démarrage Rapide)
+
+Pour déployer et tester l'application localement, suivez ces étapes :
+
+1.  **Récupérer le projet** : Copiez le dossier du projet sur votre machine.
+2.  **Installer les dépendances** : Exécutez la commande suivante dans un terminal :
+    ```bash
+    pip install -r requirements.txt
+    ```
+3.  **Initialiser la Base de Données** : Lancez le script de "seeding" pour créer les tables et les utilisateurs de test :
+    ```bash
+    python seed_data.py
+    ```
+4.  **Lancer l'application** : Démarrez le serveur de développement :
+    ```bash
+    python run.py
+    ```
+    L'application sera accessible sur : **http://127.0.0.1:5000**
